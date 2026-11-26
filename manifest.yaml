@@ -1,0 +1,64 @@
+# The manifest of the payment extension, the only copy.
+# Served by the backend at GET /manifest.yaml (service/src/http/manifest.rs, which compiles this file
+# in). Only `remote` is filled, when the request is served: with EXTENSION_URL plus
+# /mf/mf-manifest.json. Everything else is written out here. `version` is set by scripts/version.py
+# with the rest of the repository's version, and `expose` and `shared` follow SHARED_DEPENDENCIES in
+# @zerpto/ui (web.ui/src/federation.js).
+# Shape and checks: srv.iam/service/src/extensions/manifest.rs and manifest_check.rs.
+# `payment` is first-party and not a core extension (`CORE_KEYS` in IAM): it is registered with
+# this address and approved once, and each company can then enable or disable it. Nothing
+# registers it yet.
+key: payment
+name: Payments
+description: Payments received and made against invoices.
+version: "0.1.0"
+core_api: "^1"
+requires:
+  services: []
+  grpc: []
+  topics: []
+  permissions: []
+backend:
+  # `{entity}.{event}`: subjects zerpto.payment.<event> on stream PAYMENT, published through the
+  # outbox; schemas in contract.event/events/payment/.
+  publishes:
+    - customer_payment.posted
+    - vendor_payment.posted
+    - vendor_payment.allocated
+    - vendor_payment.allocation_removed
+    - vendor_payment.voided
+  # `payment.{resource}.{action}`; keep in step with federation/remote/permissions.ts. Ported from
+  # the monolith's keys (`ar.read`, `ar.manage`, `ap.read`, `ap.manage`) used by its ar_payments and
+  # ap_payments controllers. The operations are in contract.openapi/specs/services/payment.yaml.
+  # The spec names no permission keys and the plans are undecided: `free` is the template's
+  # placeholder.
+  permissions:
+    - { key: "ar.read", kind: read, minimum_plan: free, description: "View payments received from customers." }
+    - { key: "ar.manage", kind: write, minimum_plan: free, description: "Record payments received from customers." }
+    - { key: "ap.read", kind: read, minimum_plan: free, description: "View payments made to vendors." }
+    - { key: "ap.manage", kind: write, minimum_plan: free, description: "Record, post, apply, void and cancel payments made to vendors." }
+frontend:
+  mode: module-federation
+  remote: ${remote}
+  expose: ./Routes
+  shared: {"react": "^19.2.0", "react/jsx-runtime": "^19.2.0", "react/jsx-dev-runtime": "^19.2.0", "react-dom": "^19.2.0", "react-dom/client": "^19.2.0", "@headlessui/react": "^2.2.0", "@zerpto/ui": "^0.1.0"}
+  menu:
+    # One of: sales, purchases, inventory, accounting, tax-assets, catalog. Proposed; the menu
+    # placement is not decided yet (see README).
+    - key: customer-payments
+      group: sales
+      order: 40
+      # An icon name in web.app/src/components/app/menu-icons.ts.
+      icon: banknotes
+      label: { en: Customer payments, id: Pembayaran pelanggan }
+      route: /payment/ar
+      create_route: /payment/ar/new
+      permission: ar.read
+    - key: vendor-payments
+      group: purchases
+      order: 40
+      icon: banknotes
+      label: { en: Vendor payments, id: Pembayaran vendor }
+      route: /payment/ap
+      create_route: /payment/ap/new
+      permission: ap.read
