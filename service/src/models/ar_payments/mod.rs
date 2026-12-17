@@ -1,4 +1,5 @@
 //! Customer payments (AR): money a customer paid, applied to their invoices.
+//!
 //! Posted at once: recorded in `posting` with its journal call pending, and
 //! `posted` once accounting booked it (see `models::ledger`). A payment in
 //! `posting` is not shown by the API.

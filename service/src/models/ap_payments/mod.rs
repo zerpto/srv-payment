@@ -1,5 +1,6 @@
-//! Vendor payments (AP): money paid to a vendor, from a cash account or
-//! charged to a credit card, applied to bills. A payment starts as a draft
+//! Vendor payments (AP): money paid to a vendor, applied to bills.
+//!
+//! Paid from a cash account or charged to a credit card. A payment starts as a draft
 //! that can be changed or cancelled; confirming it books its entries through
 //! accounting (see `models::ledger`). A posted payment can be applied to more
 //! bills, have allocations taken back, or be voided.
@@ -7,9 +8,12 @@
 mod abort;
 mod active_model_behavior;
 mod allocate;
+mod allocation_accounts;
 mod apply_changes;
 mod cancel;
 mod check_draft;
+mod check_row_bills;
+mod check_share_bills;
 mod checked_draft;
 mod confirm;
 mod create;
@@ -29,6 +33,7 @@ mod payment_changes;
 mod payment_error;
 mod refusal_error;
 mod remove_allocation;
+mod resolve_funding;
 mod resume;
 mod settle;
 mod settled;

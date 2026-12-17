@@ -39,7 +39,7 @@ impl Model {
                 let Some(answer) = answers.first() else {
                     return Err(Peer::Accounting.broken("no answer for the payment"));
                 };
-                Model::finish(
+                Self::finish(
                     &ctx.db,
                     tenant_id,
                     payment.id,
@@ -50,7 +50,7 @@ impl Model {
                 .map_err(Into::into)
             }
             DriveOutcome::Refused(refusal) | DriveOutcome::Stuck(refusal) => {
-                Model::abort(&ctx.db, payment.id, attempt).await?;
+                Self::abort(&ctx.db, payment.id, attempt).await?;
                 match refusal {
                     Refusal::PeriodClosed => Ok(Err(PaymentError::PeriodClosed)),
                     Refusal::CurrencyMismatch => Ok(Err(PaymentError::CurrencyMismatch)),

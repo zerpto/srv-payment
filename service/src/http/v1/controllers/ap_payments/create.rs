@@ -16,6 +16,12 @@ use crate::{
 
 /// `POST /v1/ap/payments` (`createApPayment`): record a draft. With an
 /// `Idempotency-Key`, a retry returns the same draft.
+///
+/// # Errors
+///
+/// `403` without the permission to manage vendor payments, `422` for invalid
+/// input or a draft that is refused, `503` when a peer (IAM, partner,
+/// invoicing, accounting) cannot answer.
 #[debug_handler]
 pub async fn create(
     session: CurrentSession,

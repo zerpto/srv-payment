@@ -21,8 +21,10 @@ use crate::models::down_payment_applications::{
 /// The most purchase orders one request may name.
 const MAX_ORDERS: usize = 100;
 
-/// The `VendorPayments` gRPC service. A refused request is an outcome in the
-/// response; a gRPC status means the request was malformed
+/// The `VendorPayments` gRPC service.
+///
+/// A refused request is an outcome in the response; a gRPC status means the
+/// request was malformed
 /// (`INVALID_ARGUMENT`) or the outcome is unknown (`UNAVAILABLE`, repeat the
 /// same request).
 pub struct VendorPaymentsService {

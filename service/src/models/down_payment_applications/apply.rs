@@ -13,8 +13,8 @@ use crate::{
         ap_payment_allocations::{self, AllocationStatus, Cause},
         ap_payments::{self, Status as PaymentStatus},
         ledger::{
-            self, AccountRole, Attempt, Claim, JournalLine, LedgerCall, Operation, Pending,
-            PostCall, Role, Source, Table,
+            self, payable_advance_roles, Attempt, Claim, JournalLine, LedgerCall, Operation,
+            Pending, PostCall, Source, Table,
         },
     },
 };
@@ -124,39 +124,14 @@ impl Model {
         if request.currency != tenant.base_currency {
             return Ok(Some(DownPaymentOutcome::CurrencyMismatch));
         }
-        let mut accounts = Vec::new();
-        let mut lines_for = None;
-        if !request.purchase_order_ids.is_empty() {
-            let control = peers::control_accounts(
-                ctx,
-                request.tenant_id,
-                &[
-                    ControlAccountRole::AccountsPayable,
-                    ControlAccountRole::VendorAdvances,
-                ],
-            )
-            .await?;
-            let Some(payable) = control.get(ControlAccountRole::AccountsPayable) else {
-                return Ok(Some(DownPaymentOutcome::PayableAccountMissing));
-            };
-            let Some(advance) = control.get(ControlAccountRole::VendorAdvances) else {
-                return Ok(Some(DownPaymentOutcome::AdvanceAccountMissing));
-            };
-            if peers::period_closed(ctx, request.tenant_id, request.date).await? {
-                return Ok(Some(DownPaymentOutcome::PeriodClosed));
+        let lines_for = if request.purchase_order_ids.is_empty() {
+            None
+        } else {
+            match Self::posting_accounts(ctx, request).await? {
+                Ok(accounts) => Some(accounts),
+                Err(outcome) => return Ok(Some(outcome)),
             }
-            accounts = vec![
-                AccountRole {
-                    account_id: payable,
-                    role: Role::Payable,
-                },
-                AccountRole {
-                    account_id: advance,
-                    role: Role::Advance,
-                },
-            ];
-            lines_for = Some((payable, advance));
-        }
+        };
 
         let txn = ctx.db.begin().await?;
         let shares = match lines_for {
@@ -206,7 +181,7 @@ impl Model {
                             })
                         })
                         .collect(),
-                    accounts,
+                    accounts: payable_advance_roles(payable, advance),
                 },
                 shares,
             };
@@ -231,6 +206,34 @@ impl Model {
             return Ok(Some(DownPaymentOutcome::Applied(applied)));
         }
         Self::settle(ctx, inserted, attempt).await.map(Some)
+    }
+
+    /// The Accounts Payable and Vendor Advances accounts the allocations are
+    /// booked on, in that order, or why they cannot be booked: an account is
+    /// missing, or the period of the date is closed.
+    async fn posting_accounts(
+        ctx: &AppContext,
+        request: &DownPaymentRequest,
+    ) -> Result<Result<(Uuid, Uuid), DownPaymentOutcome>, Problem> {
+        let control = peers::control_accounts(
+            ctx,
+            request.tenant_id,
+            &[
+                ControlAccountRole::AccountsPayable,
+                ControlAccountRole::VendorAdvances,
+            ],
+        )
+        .await?;
+        let Some(payable) = control.get(ControlAccountRole::AccountsPayable) else {
+            return Ok(Err(DownPaymentOutcome::PayableAccountMissing));
+        };
+        let Some(advance) = control.get(ControlAccountRole::VendorAdvances) else {
+            return Ok(Err(DownPaymentOutcome::AdvanceAccountMissing));
+        };
+        if peers::period_closed(ctx, request.tenant_id, request.date).await? {
+            return Ok(Err(DownPaymentOutcome::PeriodClosed));
+        }
+        Ok(Ok((payable, advance)))
     }
 
     /// Locks the vendor's posted down payments against the orders (oldest

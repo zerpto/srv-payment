@@ -1,4 +1,6 @@
-//! Down payments applied to vendor bills, on invoicing's request
+//! Down payments applied to vendor bills.
+//!
+//! On invoicing's request
 //! (`zerpto.payment.v1.VendorPayments/ApplyDownPayments`): one row per bill,
 //! so a bill has down payments applied at most once. While `pending`,
 //! `request` holds the plan (the allocations and their journal calls) and the

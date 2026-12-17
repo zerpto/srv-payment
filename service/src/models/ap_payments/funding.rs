@@ -31,7 +31,7 @@ impl Model {
     /// The stored `paid_via`. A row always has exactly one (a check
     /// constraint).
     #[must_use]
-    pub fn funding(&self) -> Funding {
+    pub const fn funding(&self) -> Funding {
         match (self.cash_account_id, self.credit_card_id) {
             (Some(id), _) => Funding::CashAccount(id),
             (None, Some(id)) => Funding::CreditCard(id),

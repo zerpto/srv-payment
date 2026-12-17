@@ -4,7 +4,10 @@ use uuid::Uuid;
 use zerpto_core::http::problem::Problem;
 use zerpto_proto::accounting::v1::ControlAccountRole;
 
-use super::{Funding, Model, PaymentError, Settled, Status};
+use super::{
+    check_row_bills::check_row_bills, resolve_funding::resolve_funding, Model, PaymentError,
+    Settled, Status,
+};
 use crate::{
     grpc::peers,
     models::{
@@ -103,50 +106,12 @@ impl Model {
         if payment.currency != tenant.base_currency {
             return Ok(Err(PaymentError::CurrencyMismatch));
         }
-        let (funding_account, funding_role) = match payment.funding() {
-            Funding::CashAccount(cash_id) => {
-                let Some(cash) = peers::cash_account(ctx, tenant_id, cash_id)
-                    .await?
-                    .filter(|cash| cash.usable)
-                else {
-                    return Ok(Err(PaymentError::UnknownCashAccount));
-                };
-                (cash.gl_account_id, Role::Cash)
-            }
-            Funding::CreditCard(card_id) => {
-                let Some(card) = peers::credit_card(ctx, tenant_id, card_id)
-                    .await?
-                    .filter(|card| card.accepts_postings)
-                else {
-                    return Ok(Err(PaymentError::UnknownCreditCard));
-                };
-                if !card.active {
-                    return Ok(Err(PaymentError::CreditCardArchived));
-                }
-                if !card.fits(payment.amount) {
-                    return Ok(Err(PaymentError::CreditLimitExceeded));
-                }
-                (card.gl_account_id, Role::Card)
-            }
+        let (funding_account, funding_role) = match resolve_funding(ctx, payment).await? {
+            Ok(funding) => funding,
+            Err(err) => return Ok(Err(err)),
         };
-        let ids: Vec<Uuid> = rows.iter().map(|row| row.ap_invoice_id).collect();
-        let bills = peers::vendor_bills(ctx, tenant_id, &ids).await?;
-        for row in &rows {
-            let Some(bill) = bills.get(&row.ap_invoice_id) else {
-                return Ok(Err(PaymentError::UnknownInvoice));
-            };
-            if bill.party_id != payment.vendor_id {
-                return Ok(Err(PaymentError::VendorMismatch));
-            }
-            if !bill.payable {
-                return Ok(Err(PaymentError::InvoiceNotPosted));
-            }
-            if bill.currency != payment.currency {
-                return Ok(Err(PaymentError::CurrencyMismatch));
-            }
-            if row.amount > bill.amount_due {
-                return Ok(Err(PaymentError::ExceedsAmountDue));
-            }
+        if let Some(err) = check_row_bills(ctx, payment, &rows).await? {
+            return Ok(Err(err));
         }
         if peers::period_closed(ctx, tenant_id, payment.payment_date).await? {
             return Ok(Err(PaymentError::PeriodClosed));

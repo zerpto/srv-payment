@@ -16,6 +16,11 @@ use crate::{
 };
 
 /// `GET /v1/ap/payments` (`listApPayments`): newest first, with allocations.
+///
+/// # Errors
+///
+/// `403` without the permission to read vendor payments, `422` for an invalid filter, sort
+/// or page, `503` when IAM cannot answer.
 #[debug_handler]
 pub async fn list(
     session: CurrentSession,

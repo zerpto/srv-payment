@@ -38,11 +38,13 @@ impl From<PaymentError> for Problem {
                 Self::unprocessable("unknown_invoice", "A bill does not exist.")
                     .field("allocations")
             }
-            PaymentError::InvoiceNotPosted => Self::conflict(
-                "invoice_not_posted",
-                "Only a posted bill that is not paid yet takes payments.",
-            )
-            .field("allocations"),
+            PaymentError::InvoiceNotPosted
+            | PaymentError::NotDraft
+            | PaymentError::NotEditable
+            | PaymentError::NotCancellable
+            | PaymentError::NotVoidable
+            | PaymentError::NotPosted
+            | PaymentError::Busy => conflict(err),
             PaymentError::VendorMismatch => Self::unprocessable(
                 "vendor_mismatch",
                 "A bill or the purchase order belongs to another vendor.",
@@ -83,28 +85,41 @@ impl From<PaymentError> for Problem {
                 "advance_account_missing",
                 "The chart of accounts has no active Vendor Advances account that accepts postings.",
             ),
-            PaymentError::NotDraft => {
-                Self::conflict("payment_not_draft", "Only a draft payment can be posted.")
-            }
-            PaymentError::NotEditable => Self::conflict(
-                "payment_not_editable",
-                "Only a draft payment can be changed.",
-            ),
-            PaymentError::NotCancellable => Self::conflict(
-                "payment_not_cancellable",
-                "Only a draft payment can be cancelled.",
-            ),
-            PaymentError::NotVoidable => {
-                Self::conflict("payment_not_voidable", "Only a posted payment can be voided.")
-            }
-            PaymentError::NotPosted => Self::conflict(
-                "payment_not_posted",
-                "Allocations are made on a posted payment.",
-            ),
-            PaymentError::Busy => Self::conflict(
-                "payment_busy",
-                "This payment is being changed. Read it and try again shortly.",
-            ),
         }
+    }
+}
+
+/// The refusals that answer `409`: the payment or a bill is not in the state the
+/// change needs. `Busy` is the last arm, so it takes any variant not named.
+fn conflict(err: PaymentError) -> Problem {
+    match err {
+        PaymentError::InvoiceNotPosted => Problem::conflict(
+            "invoice_not_posted",
+            "Only a posted bill that is not paid yet takes payments.",
+        )
+        .field("allocations"),
+        PaymentError::NotDraft => {
+            Problem::conflict("payment_not_draft", "Only a draft payment can be posted.")
+        }
+        PaymentError::NotEditable => Problem::conflict(
+            "payment_not_editable",
+            "Only a draft payment can be changed.",
+        ),
+        PaymentError::NotCancellable => Problem::conflict(
+            "payment_not_cancellable",
+            "Only a draft payment can be cancelled.",
+        ),
+        PaymentError::NotVoidable => Problem::conflict(
+            "payment_not_voidable",
+            "Only a posted payment can be voided.",
+        ),
+        PaymentError::NotPosted => Problem::conflict(
+            "payment_not_posted",
+            "Allocations are made on a posted payment.",
+        ),
+        _ => Problem::conflict(
+            "payment_busy",
+            "This payment is being changed. Read it and try again shortly.",
+        ),
     }
 }

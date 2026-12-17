@@ -15,8 +15,9 @@ use crate::{
 /// How many rows of each table one run looks at.
 const BATCH: u64 = 100;
 
-/// `cargo loco task payment:resume` finishes the changes left pending by a
-/// lost answer from accounting or a crash (a customer payment in `posting`, a
+/// `cargo loco task payment:resume` finishes pending payment changes.
+///
+/// These are the changes left pending by a lost answer from accounting or a crash (a customer payment in `posting`, a
 /// vendor payment change, a down payment application), by sending their
 /// stored journal calls again. Accounting books nothing twice. Scheduled every
 /// five minutes in `config/*.yaml`; a failure is logged and retried next run.

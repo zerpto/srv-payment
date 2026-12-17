@@ -13,6 +13,13 @@ use crate::{
 
 /// `PATCH /v1/ap/payments/{id}` (`updateApPayment`): change a draft. What is
 /// not sent stays; `allocations` replaces the whole list.
+///
+/// # Errors
+///
+/// `403` without the permission to manage vendor payments, `404` for an unknown
+/// payment, `409` when it is not an editable draft or changed meanwhile, `422`
+/// for invalid input or a draft that is refused, `503` when a peer (IAM,
+/// partner, invoicing, accounting) cannot answer.
 #[debug_handler]
 pub async fn update(
     session: CurrentSession,

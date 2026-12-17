@@ -12,6 +12,7 @@ use zerpto_core::events::consumer::Subscription;
 /// }
 /// ```
 #[must_use]
+#[allow(clippy::missing_const_for_fn)] // gains entries, and so stops being const
 pub fn subscriptions() -> Vec<Subscription> {
     Vec::new()
 }

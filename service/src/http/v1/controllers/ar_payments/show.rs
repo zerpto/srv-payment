@@ -15,6 +15,11 @@ use crate::{
 };
 
 /// `GET /v1/ar/payments/{id}` (`getArPayment`).
+///
+/// # Errors
+///
+/// `403` without the permission to read customer payments, `404` for an unknown payment,
+/// `503` when IAM cannot answer.
 #[debug_handler]
 pub async fn show(
     session: CurrentSession,

@@ -1,15 +1,17 @@
 use loco_rs::{app::AppContext, prelude::*};
 use sea_orm::{prelude::Decimal, ActiveValue, TransactionTrait};
 use zerpto_core::http::problem::Problem;
-use zerpto_proto::accounting::v1::ControlAccountRole;
 
-use super::{Model, PaymentError, Settled, Status};
+use super::{
+    allocation_accounts::allocation_accounts, check_share_bills::check_share_bills, Model,
+    PaymentError, Settled, Status,
+};
 use crate::{
     grpc::peers,
     models::{
         ap_payment_allocations::{self, AllocationStatus, Cause},
         ledger::{
-            AccountRole, JournalLine, LedgerCall, Operation, Pending, PostCall, Role, Source,
+            payable_advance_roles, JournalLine, LedgerCall, Operation, Pending, PostCall, Source,
         },
         merge_shares, NewAllocation,
     },
@@ -58,38 +60,16 @@ impl Model {
         let shares = merge_shares(allocations);
         let ids: Vec<Uuid> = shares.iter().map(|share| share.invoice_id).collect();
         let bills = peers::vendor_bills(ctx, tenant_id, &ids).await?;
-        for share in &shares {
-            let Some(bill) = bills.get(&share.invoice_id) else {
-                return Ok(Err(PaymentError::UnknownInvoice));
-            };
-            if bill.party_id != payment.vendor_id {
-                return Ok(Err(PaymentError::VendorMismatch));
-            }
-            if !bill.payable {
-                return Ok(Err(PaymentError::InvoiceNotPosted));
-            }
-            if share.amount > bill.amount_due {
-                return Ok(Err(PaymentError::ExceedsAmountDue));
-            }
+        if let Some(err) = check_share_bills(payment.vendor_id, &shares, &bills) {
+            return Ok(Err(err));
         }
         let today = peers::tenant(ctx, tenant_id).await?.today();
         if peers::period_closed(ctx, tenant_id, today).await? {
             return Ok(Err(PaymentError::PeriodClosed));
         }
-        let control = peers::control_accounts(
-            ctx,
-            tenant_id,
-            &[
-                ControlAccountRole::AccountsPayable,
-                ControlAccountRole::VendorAdvances,
-            ],
-        )
-        .await?;
-        let Some(payable) = control.get(ControlAccountRole::AccountsPayable) else {
-            return Ok(Err(PaymentError::PayableAccountMissing));
-        };
-        let Some(advance) = control.get(ControlAccountRole::VendorAdvances) else {
-            return Ok(Err(PaymentError::AdvanceAccountMissing));
+        let (payable, advance) = match allocation_accounts(ctx, tenant_id).await? {
+            Ok(accounts) => accounts,
+            Err(err) => return Ok(Err(err)),
         };
 
         let txn = ctx.db.begin().await?;
@@ -137,16 +117,7 @@ impl Model {
             date: today,
             allocation_ids,
             calls,
-            accounts: vec![
-                AccountRole {
-                    account_id: payable,
-                    role: Role::Payable,
-                },
-                AccountRole {
-                    account_id: advance,
-                    role: Role::Advance,
-                },
-            ],
+            accounts: payable_advance_roles(payable, advance),
         };
         let (held, attempt) = current.hold(&txn, &plan).await?;
         txn.commit().await?;

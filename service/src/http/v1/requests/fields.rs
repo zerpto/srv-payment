@@ -114,21 +114,18 @@ pub(super) fn sort(value: Option<&str>) -> Result<Sort, Problem> {
 }
 
 /// A filter id of `prefix`; one that is not of this kind matches nothing.
-pub(super) fn filter_id(value: Option<String>, prefix: &'static str) -> Option<Uuid> {
-    value.map(|id| ids(prefix).parse(id.trim()).unwrap_or(Uuid::nil()))
+pub(super) fn filter_id(value: &str, prefix: &'static str) -> Uuid {
+    ids(prefix).parse(value.trim()).unwrap_or(Uuid::nil())
 }
 
+/// The `created_after` and `created_before` bounds.
+type CreatedRange = (
+    Option<chrono::DateTime<chrono::Utc>>,
+    Option<chrono::DateTime<chrono::Utc>>,
+);
+
 /// `created_after` and `created_before`.
-pub(super) fn created(
-    after: Option<&str>,
-    before: Option<&str>,
-) -> Result<
-    (
-        Option<chrono::DateTime<chrono::Utc>>,
-        Option<chrono::DateTime<chrono::Utc>>,
-    ),
-    Problem,
-> {
+pub(super) fn created(after: Option<&str>, before: Option<&str>) -> Result<CreatedRange, Problem> {
     Ok((
         QueryParam::new(after, "created_after", "invalid_created_after").timestamp()?,
         QueryParam::new(before, "created_before", "invalid_created_before").timestamp()?,

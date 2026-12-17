@@ -15,11 +15,18 @@ use crate::{
 };
 
 /// `POST /v1/ar/payments` (`createArPayment`): record a customer payment
-/// and post it at once. The peers are asked first; the payment is written
-/// in `posting` before accounting is asked to book it, so a lost answer
-/// never leaves an entry without a payment. With an `Idempotency-Key`, a
-/// retry returns the same payment (finishing it if the first attempt got no
-/// answer from accounting).
+/// and post it at once.
+///
+/// The peers are asked first; the payment is written in `posting` before
+/// accounting is asked to book it, so a lost answer never leaves an entry
+/// without a payment. With an `Idempotency-Key`, a retry returns the same
+/// payment (finishing it if the first attempt got no answer from accounting).
+///
+/// # Errors
+///
+/// `403` without the permission to manage customer payments, `422` for invalid
+/// input or a payment that is refused, `503` when a peer (IAM, partner,
+/// invoicing, accounting) cannot answer.
 #[debug_handler]
 pub async fn create(
     session: CurrentSession,

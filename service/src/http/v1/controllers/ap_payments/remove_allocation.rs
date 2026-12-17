@@ -14,6 +14,13 @@ use crate::{
 /// `DELETE /v1/ap/payments/{id}/allocations/{invoice_id}`
 /// (`removeApPaymentAllocation`): take back every allocation of the payment
 /// to that bill. `204` with no body.
+///
+/// # Errors
+///
+/// `403` without the permission to manage vendor payments, `404` for an unknown
+/// payment or an allocation that is not there, `409` when it is not posted or
+/// is busy, `422` when accounting refuses the change, `503` when a peer (IAM,
+/// accounting) cannot answer.
 #[debug_handler]
 pub async fn remove_allocation(
     session: CurrentSession,

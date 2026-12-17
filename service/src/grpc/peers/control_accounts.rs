@@ -9,9 +9,11 @@ use zerpto_proto::accounting::v1::{
 
 use super::{Peer, PeerClients};
 
-/// The accounts that fill the roles asked for. A role is missing when the
-/// tenant's chart has no account for it, or the account takes no postings:
-/// the payment then refuses (`receivable_account_missing` and the like).
+/// The accounts that fill the roles asked for.
+///
+/// A role is missing when the tenant's chart has no account for it, or the
+/// account takes no postings: the payment then refuses
+/// (`receivable_account_missing` and the like).
 #[derive(Debug, Clone, Default)]
 pub struct ControlAccounts(HashMap<i32, Uuid>);
 

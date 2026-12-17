@@ -19,7 +19,7 @@ use crate::{
 
 /// An allocation as an event names it, with the entry that reversed it when
 /// it was taken back.
-pub(crate) struct EventAllocation<'a> {
+pub struct EventAllocation<'a> {
     pub row: &'a ap_payment_allocations::Model,
     pub reversal_journal_entry_id: Option<Uuid>,
 }

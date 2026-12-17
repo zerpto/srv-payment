@@ -62,8 +62,10 @@ impl ListQuery {
         Ok((
             Filter {
                 status,
-                vendor_id: fields::filter_id(self.vendor_id, ids::VENDOR),
-                purchase_order_id: fields::filter_id(self.purchase_order_id, ids::PURCHASE_ORDER),
+                vendor_id: self.vendor_id.map(|id| fields::filter_id(&id, ids::VENDOR)),
+                purchase_order_id: self
+                    .purchase_order_id
+                    .map(|id| fields::filter_id(&id, ids::PURCHASE_ORDER)),
                 has_unallocated,
                 created_after,
                 created_before,

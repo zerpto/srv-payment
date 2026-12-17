@@ -28,7 +28,9 @@ impl ListQuery {
         )?;
         Ok((
             Filter {
-                customer_id: fields::filter_id(self.customer_id, ids::CUSTOMER),
+                customer_id: self
+                    .customer_id
+                    .map(|id| fields::filter_id(&id, ids::CUSTOMER)),
                 created_after,
                 created_before,
             },

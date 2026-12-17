@@ -6,6 +6,11 @@ use super::{find::find, respond::respond};
 use crate::http::v1::controllers::Access;
 
 /// `GET /v1/ap/payments/{id}` (`getApPayment`).
+///
+/// # Errors
+///
+/// `403` without the permission to read vendor payments, `404` for an unknown payment,
+/// `503` when IAM cannot answer.
 #[debug_handler]
 pub async fn show(
     session: CurrentSession,
