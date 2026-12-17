@@ -1,6 +1,6 @@
 {
   "name": "extension-payment",
-  "version": "0.1.1",
+  "version": "0.1.0",
   "private": true,
   "description": "Federated frontend of the Zerpto payment service: a Next.js app serving a remote for web.app",
   "type": "module",
