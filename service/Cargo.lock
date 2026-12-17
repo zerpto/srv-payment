@@ -2665,7 +2665,7 @@ dependencies = [
 
 [[package]]
 name = "migration"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "loco-rs",
  "sea-orm-migration",
@@ -6371,7 +6371,7 @@ dependencies = [
 
 [[package]]
 name = "zerpto-payment"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "axum",
