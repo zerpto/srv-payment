@@ -15,8 +15,8 @@ importers:
         specifier: ^2.2.0
         version: 2.2.0(react@19.2.8)
       '@zerpto/ui':
-        specifier: link:../../web.ui
-        version: link:../../web.ui
+        specifier: git+https://github.com/zerpto/web-ui.git#semver:~0.1.1
+        version: https://codeload.github.com/zerpto/web-ui/tar.gz/4d8728398f75d7b482bb0c15862b7c1aced3d856(@headlessui/react@2.2.10(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@heroicons/react@2.2.0(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(tailwindcss@4.3.5)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -715,6 +715,23 @@ packages:
 
   '@types/react@19.3.3':
     resolution: {integrity: sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==}
+
+  '@zerpto/ui@https://codeload.github.com/zerpto/web-ui/tar.gz/4d8728398f75d7b482bb0c15862b7c1aced3d856':
+    resolution: {tarball: https://codeload.github.com/zerpto/web-ui/tar.gz/4d8728398f75d7b482bb0c15862b7c1aced3d856}
+    version: 0.1.0
+    peerDependencies:
+      '@headlessui/react': ^2.2.0
+      '@heroicons/react': ^2.2.0
+      pdfjs-dist: ^6.5.438
+      react: ^19.2.0
+      react-dom: ^19.2.0
+      react-pdf: ^11.1.0
+      tailwindcss: ^4.3.0
+    peerDependenciesMeta:
+      pdfjs-dist:
+        optional: true
+      react-pdf:
+        optional: true
 
   adm-zip@0.6.1:
     resolution: {integrity: sha512-Xwrja8nx9e5o2N1my4DsKCeKpdrnACyr1wtbPxBDgGzKzKyE9kRtBFA8mWldI+RVlD7CBZNWY/wQ2+ydwOR6kQ==}
@@ -1702,6 +1719,15 @@ snapshots:
   '@types/react@19.3.3':
     dependencies:
       csstype: 3.2.4
+
+  '@zerpto/ui@https://codeload.github.com/zerpto/web-ui/tar.gz/4d8728398f75d7b482bb0c15862b7c1aced3d856(@headlessui/react@2.2.10(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@heroicons/react@2.2.0(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(tailwindcss@4.3.5)':
+    dependencies:
+      '@headlessui/react': 2.2.10(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@heroicons/react': 2.2.0(react@19.2.8)
+      clsx: 2.1.1
+      react: 19.2.8
+      react-dom: 19.2.8(react@19.2.8)
+      tailwindcss: 4.3.5
 
   adm-zip@0.6.1: {}
 
