@@ -11,7 +11,7 @@
 key: payment
 name: Payments
 description: Payments received and made against invoices.
-version: "0.1.1"
+version: "0.1.2"
 core_api: "^1"
 requires:
   services: []
