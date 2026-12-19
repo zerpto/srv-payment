@@ -5,7 +5,7 @@ use uuid::Uuid;
 use zerpto_payment::app::App;
 
 use super::body::body;
-use crate::requests::support::{call, outbox_events, token_for, Fixture, Stubs};
+use crate::requests::support::{call, message, outbox_events, token_for, Fixture, Stubs};
 
 #[tokio::test]
 #[serial]
@@ -29,17 +29,14 @@ async fn refusals_record_nothing() {
                 .await
             }
         };
-        let code = |resp: &Value| {
-            resp["error"]["code"]
-                .as_str()
-                .unwrap_or_default()
-                .to_string()
-        };
 
         let (status, resp) = post(body(&[(Fixture::Invoice, "1000000.01")])).await;
         assert_eq!(
-            (status, code(&resp)),
-            (422, "allocation_exceeds_amount".into())
+            (status, message(&resp)),
+            (
+                422,
+                "The allocations add up to more than the payment.".to_string()
+            )
         );
 
         let mut payload = body(&[]);
@@ -51,37 +48,77 @@ async fn refusals_record_nothing() {
         })
         .await;
         assert_eq!(
-            (status, code(&resp)),
-            (422, "allocation_exceeds_amount_due".into())
+            (status, message(&resp)),
+            (
+                422,
+                "An allocation is more than the invoice still owes.".to_string()
+            )
         );
 
         let (status, resp) = post(body(&[(Fixture::OtherCustomersInvoice, "10")])).await;
-        assert_eq!((status, code(&resp)), (422, "unknown_invoice".into()));
+        assert_eq!(
+            (status, message(&resp)),
+            (
+                422,
+                "An invoice does not exist or belongs to another customer.".to_string()
+            )
+        );
         let (status, resp) = post(body(&[(Fixture::DraftInvoice, "10")])).await;
-        assert_eq!((status, code(&resp)), (422, "invoice_not_payable".into()));
+        assert_eq!(
+            (status, message(&resp)),
+            (
+                422,
+                "Only a posted invoice that is not paid yet takes payments.".to_string()
+            )
+        );
 
         payload["customer_id"] = Fixture::ArchivedCustomer.id().into();
         let (status, resp) = post(payload.clone()).await;
-        assert_eq!((status, code(&resp)), (422, "unknown_customer".into()));
+        assert_eq!(
+            (status, message(&resp)),
+            (422, "This customer does not exist.".to_string())
+        );
 
         let mut usd = body(&[]);
         usd["currency"] = "USD".into();
         let (status, resp) = post(usd).await;
-        assert_eq!((status, code(&resp)), (422, "currency_mismatch".into()));
+        assert_eq!(
+            (status, message(&resp)),
+            (
+                422,
+                "Payments must be in the tenant's base currency.".to_string()
+            )
+        );
 
         let mut archived = body(&[]);
         archived["cash_account_id"] = Fixture::ArchivedCashAccount.id().into();
         let (status, resp) = post(archived).await;
-        assert_eq!((status, code(&resp)), (422, "unknown_cash_account".into()));
+        assert_eq!(
+            (status, message(&resp)),
+            (
+                422,
+                "The cash account must be active, with a ledger account that accepts postings."
+                    .to_string()
+            )
+        );
 
         let mut bad = body(&[]);
         bad["amount"] = "-1".into();
         let (status, resp) = post(bad).await;
-        assert_eq!((status, code(&resp)), (400, "invalid_amount".into()));
+        assert_eq!(
+            (status, message(&resp)),
+            (
+                400,
+                "`amount` must be a decimal above zero with at most two decimals.".to_string()
+            )
+        );
 
         stubs.close_period(true);
         let (status, resp) = post(body(&[])).await;
-        assert_eq!((status, code(&resp)), (422, "period_closed".into()));
+        assert_eq!(
+            (status, message(&resp)),
+            (422, "The period of the date to book is closed.".to_string())
+        );
         stubs.close_period(false);
 
         // A peer that cannot answer refuses the request (fail closed).

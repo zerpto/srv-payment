@@ -6,7 +6,7 @@ use zerpto_payment::app::App;
 use zerpto_proto::accounting::v1::JournalSourceType;
 
 use super::body::{body, draft};
-use crate::requests::support::{call, outbox_events, token_for, Fixture, Stubs};
+use crate::requests::support::{call, message, outbox_events, token_for, Fixture, Stubs};
 
 #[tokio::test]
 #[serial]
@@ -21,7 +21,7 @@ async fn allocations_are_applied_removed_and_voided() {
         let path = draft(&request, &token, payload).await;
         let (status, resp) = call(&request, "POST", &format!("{path}/allocations"), &token,
             Some(json!({ "allocations": [{ "invoice_id": Fixture::Bill.id(), "amount": "1" }] })), None).await;
-        assert_eq!((status, resp["error"]["code"].clone()), (409, json!("payment_not_posted")));
+        assert_eq!((status, message(&resp)), (409, "Allocations are made on a posted payment.".to_string()));
         let (status, _) = call(&request, "POST", &format!("{path}/confirm"), &token, None, None).await;
         assert_eq!(status, 200);
         let (_, list) = call(&request, "GET", &format!("/v1/ap/payments?purchase_order_id={}", Fixture::PurchaseOrder.id()), &token, None, None).await;
@@ -54,7 +54,7 @@ async fn allocations_are_applied_removed_and_voided() {
         );
         assert_eq!(resp["data"]["unallocated_amount"], "500000.00");
         let (status, resp) = allocate("600000.00").await;
-        assert_eq!((status, resp["error"]["code"].clone()), (422, json!("exceeds_unallocated")));
+        assert_eq!((status, message(&resp)), (422, "The allocations add up to more than what is left of the payment.".to_string()));
 
         let allocation_entries: Vec<_> = stubs
             .entries()
@@ -75,7 +75,7 @@ async fn allocations_are_applied_removed_and_voided() {
         let (status, _) = call(&request, "DELETE", &remove, &token, None, None).await;
         assert_eq!(status, 204);
         let (status, resp) = call(&request, "DELETE", &remove, &token, None, None).await;
-        assert_eq!((status, resp["error"]["code"].clone()), (404, json!("allocation_not_found")));
+        assert_eq!((status, message(&resp)), (404, "This payment has no allocation on that bill.".to_string()));
         let events = outbox_events(&ctx, tenant).await;
         let (subject, removed) = &events[3];
         assert_eq!(subject, "zerpto.payment.vendor_payment.allocation_removed");
@@ -112,7 +112,7 @@ async fn allocations_are_applied_removed_and_voided() {
         let (status, resp) = call(&request, "POST", &format!("{path}/void"), &token, None, None).await;
         assert_eq!(status, 200, "voiding again answers the void payment: {resp}");
         let (status, resp) = allocate("1.00").await;
-        assert_eq!((status, resp["error"]["code"].clone()), (409, json!("payment_not_posted")));
+        assert_eq!((status, message(&resp)), (409, "Allocations are made on a posted payment.".to_string()));
     })
     .await;
 }

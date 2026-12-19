@@ -5,7 +5,7 @@ use zerpto_payment::app::App;
 use zerpto_proto::accounting::v1::JournalSourceType;
 
 use super::body::{body, draft, uuid_of};
-use crate::requests::support::{call, outbox_events, token_for, Fixture, Stubs};
+use crate::requests::support::{call, message, outbox_events, token_for, Fixture, Stubs};
 
 #[tokio::test]
 #[serial]
@@ -122,8 +122,8 @@ async fn confirming_books_and_publishes_the_event() {
         )
         .await;
         assert_eq!(
-            (status, resp["error"]["code"].clone()),
-            (409, "payment_not_cancellable".into())
+            (status, message(&resp)),
+            (409, "Only a draft payment can be cancelled.".to_string())
         );
         let (_, list) = call(
             &request,
