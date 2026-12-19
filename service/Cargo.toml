@@ -14,7 +14,7 @@ default-run = "payment"
 # relay). Services pin a released tag and update by bumping it:
 #   zerpto-core = { git = "<repo url>", tag = "v0.1.0" }
 # The path form is for developing core and a service side by side.
-zerpto-core = { git = "https://github.com/zerpto/srv-core", tag = "v0.1.1" }
+zerpto-core = { git = "https://github.com/zerpto/srv-core", tag = "v0.1.2" }
 # gRPC contracts (generated code), one feature per service package. Payment
 # calls `partner` (customers, vendors), `order` (purchase orders), `invoicing`
 # (invoices and bills), `accounting` (cash accounts, credit cards, periods,

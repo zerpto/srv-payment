@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   ComboboxField,
+  DateField,
   DocAside,
   DocAsideSection,
   DocCard,
@@ -737,11 +738,10 @@ function PaymentForm({
                   onChange={(value) => setAmountOverride(value)}
                   error={fieldErrors.amount}
                 />
-                <TextField
+                <DateField
                   label={t.paymentDate}
-                  type="date"
                   value={paymentDate}
-                  onChange={(event) => setPaymentDate(event.target.value)}
+                  onChange={setPaymentDate}
                   error={fieldErrors.date}
                 />
                 <SelectField

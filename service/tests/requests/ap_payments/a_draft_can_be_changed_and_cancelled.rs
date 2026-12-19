@@ -5,7 +5,7 @@ use uuid::Uuid;
 use zerpto_payment::app::App;
 
 use super::body::{body, draft};
-use crate::requests::support::{call, outbox_events, token_for, Fixture, Stubs};
+use crate::requests::support::{call, message, outbox_events, token_for, Fixture, Stubs};
 
 #[tokio::test]
 #[serial]
@@ -14,7 +14,6 @@ async fn a_draft_can_be_changed_and_cancelled() {
         let stubs = Stubs::start().await;
         let tenant = Uuid::now_v7();
         let token = token_for(&ctx, Fixture::Owner, Some(tenant));
-        let code = |resp: &serde_json::Value| resp["error"]["code"].clone();
 
         let path = draft(&request, &token, body("1000000.00", &[(Fixture::Bill, "700000.00")])).await;
         let (_, shown) = call(&request, "GET", &path, &token, None, None).await;
@@ -62,7 +61,7 @@ async fn a_draft_can_be_changed_and_cancelled() {
             None,
         )
         .await;
-        assert_eq!((status, code(&resp)), (422, json!("vendor_mismatch")));
+        assert_eq!((status, message(&resp)), (422, "A bill or the purchase order belongs to another vendor.".to_string()));
         let (status, resp) = call(
             &request,
             "PATCH",
@@ -72,7 +71,7 @@ async fn a_draft_can_be_changed_and_cancelled() {
             None,
         )
         .await;
-        assert_eq!((status, code(&resp)), (422, json!("vendor_mismatch")));
+        assert_eq!((status, message(&resp)), (422, "A bill or the purchase order belongs to another vendor.".to_string()));
         let (status, resp) = call(
             &request,
             "PATCH",
@@ -82,7 +81,7 @@ async fn a_draft_can_be_changed_and_cancelled() {
             None,
         )
         .await;
-        assert_eq!((status, code(&resp)), (422, json!("funding_source_required")));
+        assert_eq!((status, message(&resp)), (422, "Set one of `paid_via.cash_account_id` and `paid_via.credit_card_id`.".to_string()));
         let (status, resp) = call(
             &request,
             "PATCH",
@@ -92,7 +91,7 @@ async fn a_draft_can_be_changed_and_cancelled() {
             None,
         )
         .await;
-        assert_eq!((status, code(&resp)), (422, json!("funding_source_conflict")));
+        assert_eq!((status, message(&resp)), (422, "Set only one of `paid_via.cash_account_id` and `paid_via.credit_card_id`.".to_string()));
         let (status, resp) = call(
             &request,
             "PATCH",
@@ -102,16 +101,16 @@ async fn a_draft_can_be_changed_and_cancelled() {
             None,
         )
         .await;
-        assert_eq!((status, code(&resp)), (422, json!("credit_card_archived")));
+        assert_eq!((status, message(&resp)), (422, "The credit card is archived and takes no new charges.".to_string()));
 
         let cancel = format!("{path}/cancel");
         let (status, cancelled) = call(&request, "POST", &cancel, &token, None, None).await;
         assert_eq!(status, 200, "{cancelled}");
         assert_eq!(cancelled["data"]["status"], "cancelled");
         let (status, resp) = call(&request, "PATCH", &path, &token, Some(json!({ "reference": "x" })), None).await;
-        assert_eq!((status, code(&resp)), (409, json!("payment_not_editable")));
+        assert_eq!((status, message(&resp)), (409, "Only a draft payment can be changed.".to_string()));
         let (status, resp) = call(&request, "POST", &format!("{path}/confirm"), &token, None, None).await;
-        assert_eq!((status, code(&resp)), (409, json!("payment_not_draft")));
+        assert_eq!((status, message(&resp)), (409, "Only a draft payment can be posted.".to_string()));
         let (_, list) = call(&request, "GET", "/v1/ap/payments?status=cancelled", &token, None, None).await;
         assert_eq!(list["data"].as_array().unwrap().len(), 1);
 

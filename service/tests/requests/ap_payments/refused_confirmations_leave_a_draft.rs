@@ -6,7 +6,7 @@ use zerpto_payment::app::App;
 use zerpto_proto::accounting::v1::{JournalPostingOutcome, JournalSourceType};
 
 use super::body::{body, draft};
-use crate::requests::support::{call, outbox_events, token_for, Fixture, Stubs};
+use crate::requests::support::{call, message, outbox_events, token_for, Fixture, Stubs};
 
 #[tokio::test]
 #[serial]
@@ -31,8 +31,8 @@ async fn refused_confirmations_leave_a_draft() {
         )));
         let (status, resp) = call(&request, "POST", &confirm, &token, None, None).await;
         assert_eq!(
-            (status, resp["error"]["code"].clone()),
-            (422, json!("period_closed"))
+            (status, message(&resp)),
+            (422, "The period of the date to book is closed.".to_string())
         );
         let entries = stubs.entries();
         assert_eq!(entries.len(), 1);
@@ -65,8 +65,11 @@ async fn refused_confirmations_leave_a_draft() {
         )
         .await;
         assert_eq!(
-            (status, resp["error"]["code"].clone()),
-            (422, json!("credit_limit_exceeded"))
+            (status, message(&resp)),
+            (
+                422,
+                "Posting this payment would put the credit card over its limit.".to_string()
+            )
         );
         let over = draft(
             &request,
@@ -84,8 +87,11 @@ async fn refused_confirmations_leave_a_draft() {
         )
         .await;
         assert_eq!(
-            (status, resp["error"]["code"].clone()),
-            (422, json!("exceeds_amount_due"))
+            (status, message(&resp)),
+            (
+                422,
+                "An allocation is more than the bill still owes.".to_string()
+            )
         );
         let unposted = draft(
             &request,
@@ -103,8 +109,11 @@ async fn refused_confirmations_leave_a_draft() {
         )
         .await;
         assert_eq!(
-            (status, resp["error"]["code"].clone()),
-            (409, json!("invoice_not_posted"))
+            (status, message(&resp)),
+            (
+                409,
+                "Only a posted bill that is not paid yet takes payments.".to_string()
+            )
         );
 
         // A lost answer is finished by the same call again.
